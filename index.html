@@ -159,10 +159,10 @@ function mescla(L){const m={},o=[];L.forEach(x=>{const k=norm(x.nome)+'|'+norm(x
 const serperPost=async(ep,corpo)=>{let r;try{r=await fetch('https://google.serper.dev/'+ep,{method:'POST',headers:{'X-API-KEY':C.serper,'Content-Type':'application/json'},body:JSON.stringify(corpo)})}catch(e){throw new Error('não consegui acessar a Serper (internet, bloqueador de anúncios ou bloqueio do navegador)')}
 let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error('Serper: '+((j&&(j.message||j.error))||r.status)+(r.status==401||r.status==403?' (confira a chave)':r.status==429?' (limite de pedidos)':''));e.status=r.status;throw e}return j||{}};
 async function serperPlaces(b){if(!C.serper)throw new Error('Cole a chave da Serper em Configurações.');const q=b.nicho+' em '+b.cid+', '+b.uf,out=[],cid=norm(b.cid);
-const meta=Math.ceil(b.qtd*(b.site=='sem'?3:1.5)),maxPg=Math.min(10,Math.ceil(meta/10)+1);
-for(let pg=1;pg<=maxPg&&out.length<meta;pg++){let j;const c={q:q,gl:'br',hl:'pt-br',page:pg};
-try{j=await serperPost('maps',c)}catch(e){if(pg==1&&![401,403,429].includes(e.status))j=await serperPost('places',c);else throw e}
-const P=j.places||[];P.forEach(p=>{if(!p.title)return;if(p.address&&!norm(p.address).includes(cid))return;
+let centro='';const meta=Math.ceil(b.qtd*(b.site=='sem'?3:1.5)),maxPg=Math.min(10,Math.ceil(meta/10)+1);
+for(let pg=1;pg<=maxPg&&out.length<meta;pg++){let j;const c={q:q,gl:'br',hl:'pt-br',page:pg};if(pg>1&&centro)c.ll=centro;
+try{j=await serperPost('maps',c)}catch(e){if(pg>1){toast('A Serper não liberou mais páginas ('+e.message+'). Mostrando o que já veio.');break}if(![401,403,429].includes(e.status))j=await serperPost('places',c);else throw e}
+const P=j.places||[];if(pg==1){const md=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null},la=md(P.map(p=>p.latitude)),lo=md(P.map(p=>p.longitude));if(la!==null&&lo!==null)centro='@'+la+','+lo+',13z'}P.forEach(p=>{if(!p.title)return;if(p.address&&!norm(p.address).includes(cid))return;
 out.push({id:'srp-'+(p.placeId||p.cid||p.title+(p.address||'')),nome:p.title,cat:b.nicho,cidade:b.cid,uf:b.uf,end:p.address||'',tel:p.phoneNumber||'',email:'',site:limparLink(p.website||''),nv:false,gv:true,nota:p.rating||'',avals:p.ratingCount||0,src:'Google (Serper)',maps:p.cid?'https://www.google.com/maps?cid='+p.cid:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.title+' '+b.cid)})});
 if(P.length<10)break}return out}
 const BAD2=/econodata|cnpj|jusbrasil|guiamais|telelistas|apontador|solutudo|casadosdados|empresaqui|infobel|listamais|paginaamarela|yelp|tripadvisor|foursquare|getninjas|olx|mercadolivre|wikipedia|reclameaqui|ifood|doctoralia|cylex|hagah|benditoguia|kupi|google|facebook|instagram|linktr|wa\.me|youtube|tiktok|linkedin|twitter|pinterest|\.gov\.|\.jus\./i;
